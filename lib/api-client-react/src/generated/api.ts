@@ -23,6 +23,7 @@ import type {
   CreateAmbulanceRequest,
   CreateEmergencyRequest,
   Emergency,
+  EmergencyMedia,
   EmergencyStats,
   ErrorResponse,
   HealthStatus,
@@ -37,6 +38,7 @@ import type {
   RegisterRequest,
   UpdateEmergencyRequest,
   UpdateUserRequest,
+  UploadEmergencyMediaBody,
   UserProfile,
 } from "./api.schemas";
 
@@ -1646,3 +1648,191 @@ export function useListHospitalCases<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List all media uploads for an emergency
+ */
+export const getListEmergencyMediaUrl = (emergencyId: string) => {
+  return `/api/emergencies/${emergencyId}/media`;
+};
+
+export const listEmergencyMedia = async (
+  emergencyId: string,
+  options?: RequestInit,
+): Promise<EmergencyMedia[]> => {
+  return customFetch<EmergencyMedia[]>(getListEmergencyMediaUrl(emergencyId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListEmergencyMediaQueryKey = (emergencyId: string) => {
+  return [`/api/emergencies/${emergencyId}/media`] as const;
+};
+
+export const getListEmergencyMediaQueryOptions = <
+  TData = Awaited<ReturnType<typeof listEmergencyMedia>>,
+  TError = ErrorType<unknown>,
+>(
+  emergencyId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listEmergencyMedia>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListEmergencyMediaQueryKey(emergencyId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listEmergencyMedia>>
+  > = ({ signal }) =>
+    listEmergencyMedia(emergencyId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!emergencyId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listEmergencyMedia>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListEmergencyMediaQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listEmergencyMedia>>
+>;
+export type ListEmergencyMediaQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all media uploads for an emergency
+ */
+
+export function useListEmergencyMedia<
+  TData = Awaited<ReturnType<typeof listEmergencyMedia>>,
+  TError = ErrorType<unknown>,
+>(
+  emergencyId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listEmergencyMedia>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListEmergencyMediaQueryOptions(emergencyId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Upload a photo or video for an emergency
+ */
+export const getUploadEmergencyMediaUrl = (emergencyId: string) => {
+  return `/api/emergencies/${emergencyId}/media`;
+};
+
+export const uploadEmergencyMedia = async (
+  emergencyId: string,
+  uploadEmergencyMediaBody: UploadEmergencyMediaBody,
+  options?: RequestInit,
+): Promise<EmergencyMedia> => {
+  const formData = new FormData();
+  formData.append(`file`, uploadEmergencyMediaBody.file);
+  if (uploadEmergencyMediaBody.ambulanceId !== undefined) {
+    formData.append(`ambulanceId`, uploadEmergencyMediaBody.ambulanceId);
+  }
+  if (uploadEmergencyMediaBody.ambulanceName !== undefined) {
+    formData.append(`ambulanceName`, uploadEmergencyMediaBody.ambulanceName);
+  }
+  if (uploadEmergencyMediaBody.caption !== undefined) {
+    formData.append(`caption`, uploadEmergencyMediaBody.caption);
+  }
+
+  return customFetch<EmergencyMedia>(getUploadEmergencyMediaUrl(emergencyId), {
+    ...options,
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getUploadEmergencyMediaMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadEmergencyMedia>>,
+    TError,
+    { emergencyId: string; data: BodyType<UploadEmergencyMediaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadEmergencyMedia>>,
+  TError,
+  { emergencyId: string; data: BodyType<UploadEmergencyMediaBody> },
+  TContext
+> => {
+  const mutationKey = ["uploadEmergencyMedia"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadEmergencyMedia>>,
+    { emergencyId: string; data: BodyType<UploadEmergencyMediaBody> }
+  > = (props) => {
+    const { emergencyId, data } = props ?? {};
+
+    return uploadEmergencyMedia(emergencyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UploadEmergencyMediaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadEmergencyMedia>>
+>;
+export type UploadEmergencyMediaMutationBody =
+  BodyType<UploadEmergencyMediaBody>;
+export type UploadEmergencyMediaMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Upload a photo or video for an emergency
+ */
+export const useUploadEmergencyMedia = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadEmergencyMedia>>,
+    TError,
+    { emergencyId: string; data: BodyType<UploadEmergencyMediaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof uploadEmergencyMedia>>,
+  TError,
+  { emergencyId: string; data: BodyType<UploadEmergencyMediaBody> },
+  TContext
+> => {
+  return useMutation(getUploadEmergencyMediaMutationOptions(options));
+};

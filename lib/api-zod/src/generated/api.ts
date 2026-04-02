@@ -399,3 +399,40 @@ export const ListHospitalCasesResponseItem = zod.object({
 export const ListHospitalCasesResponse = zod.array(
   ListHospitalCasesResponseItem,
 );
+
+/**
+ * @summary List all media uploads for an emergency
+ */
+export const ListEmergencyMediaParams = zod.object({
+  emergencyId: zod.coerce.string(),
+});
+
+export const ListEmergencyMediaResponseItem = zod.object({
+  id: zod.string(),
+  emergencyId: zod.string(),
+  ambulanceId: zod.string().optional(),
+  ambulanceName: zod.string().optional(),
+  fileType: zod.enum(["image", "video"]),
+  fileName: zod.string(),
+  filePath: zod.string(),
+  mimeType: zod.string(),
+  caption: zod.string().optional(),
+  uploadedAt: zod.string(),
+});
+export const ListEmergencyMediaResponse = zod.array(
+  ListEmergencyMediaResponseItem,
+);
+
+/**
+ * @summary Upload a photo or video for an emergency
+ */
+export const UploadEmergencyMediaParams = zod.object({
+  emergencyId: zod.coerce.string(),
+});
+
+export const UploadEmergencyMediaBody = zod.object({
+  file: zod.instanceof(File),
+  ambulanceId: zod.string().optional(),
+  ambulanceName: zod.string().optional(),
+  caption: zod.string().optional(),
+});

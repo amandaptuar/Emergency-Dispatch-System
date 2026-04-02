@@ -26,7 +26,8 @@ Full-stack emergency response web app with three roles: Public User, Ambulance D
 - **Public User**: Mobile number login/register, unique QR code with medical ID, SOS button with live GPS, Web Bluetooth heart rate monitor
 - **Ambulance Driver**: Live emergency list, Google Maps navigation, patient details, one-click accept/assign
 - **Hospital Admin**: Real-time dashboard with stats, all cases with heart rate color coding, patient lookup by Medical ID
-- **Real-time**: WebSocket broadcast for SOS triggers, location updates, heart rate changes
+- **Real-time**: WebSocket broadcast for SOS triggers, location updates, heart rate changes, new media uploads
+- **Live Media Upload**: Ambulance drivers can take photos/record videos directly from the app and send them to the hospital in real-time. Hospital dashboard shows a live media gallery per case with lightbox viewer and "+NEW" badge on incoming media.
 
 ### Demo Credentials
 - Ambulance login: +919876543210 (Arjun Mehta), +919876543211 (Priya Sharma), +919876543212 (Rahul Verma)

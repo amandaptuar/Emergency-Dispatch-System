@@ -417,6 +417,62 @@ paths:
                 items:
                   $ref: "#/components/schemas/Emergency"
 
+  /emergencies/{emergencyId}/media:
+    get:
+      operationId: listEmergencyMedia
+      tags: [emergencies]
+      summary: List all media uploads for an emergency
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Media list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmergencyMedia"
+    post:
+      operationId: uploadEmergencyMedia
+      tags: [emergencies]
+      summary: Upload a photo or video for an emergency
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                ambulanceId:
+                  type: string
+                ambulanceName:
+                  type: string
+                caption:
+                  type: string
+              required:
+                - file
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyMedia"
+
 components:
   schemas:
     HealthStatus:
@@ -737,3 +793,36 @@ components:
           type: string
       required:
         - code
+
+    EmergencyMedia:
+      type: object
+      properties:
+        id:
+          type: string
+        emergencyId:
+          type: string
+        ambulanceId:
+          type: string
+        ambulanceName:
+          type: string
+        fileType:
+          type: string
+          enum: [image, video]
+        fileName:
+          type: string
+        filePath:
+          type: string
+        mimeType:
+          type: string
+        caption:
+          type: string
+        uploadedAt:
+          type: string
+      required:
+        - id
+        - emergencyId
+        - fileType
+        - fileName
+        - filePath
+        - mimeType
+        - uploadedAt

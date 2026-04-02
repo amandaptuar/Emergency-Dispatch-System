@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import {
   useGetEmergencyStats,
@@ -9,9 +9,21 @@ import {
   getGetUserQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, LogOut, Heart, User, Droplet, MapPin, Building2, Search } from "lucide-react";
+import { Activity, LogOut, Heart, User, Droplet, MapPin, Building2, Search, Camera, Play, X, ZoomIn } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+interface MediaItem {
+  id: string;
+  fileType: "image" | "video";
+  filePath: string;
+  fileName: string;
+  ambulanceName?: string | null;
+  caption?: string | null;
+  uploadedAt: string;
+}
 
 function HeartRateBadge({ hr }: { hr?: number | null }) {
   if (!hr) return <span className="text-xs text-muted-foreground font-mono">No data</span>;
@@ -31,6 +43,111 @@ function StatusBadge({ status }: { status: string }) {
     resolved: "border-green-500 text-green-400 bg-green-950/20",
   }[status] ?? "border-border text-muted-foreground";
   return <span className={`text-xs font-mono font-bold px-2 py-1 border uppercase ${styles}`}>{status}</span>;
+}
+
+function MediaLightbox({ item, onClose }: { item: MediaItem; onClose: () => void }) {
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div className="relative max-w-4xl w-full max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <button
+          onClick={onClose}
+          className="absolute -top-10 right-0 text-white hover:text-primary transition-colors"
+        >
+          <X className="h-6 w-6" />
+        </button>
+        {item.fileType === "video" ? (
+          <video src={item.filePath} controls autoPlay className="w-full max-h-[80vh] object-contain" />
+        ) : (
+          <img src={item.filePath} alt={item.caption ?? item.fileName} className="w-full max-h-[80vh] object-contain" />
+        )}
+        <div className="mt-2 text-white text-sm">
+          {item.caption && <p className="font-semibold">{item.caption}</p>}
+          <p className="text-white/60 text-xs font-mono">
+            {item.ambulanceName ?? "Ambulance"} · {new Date(item.uploadedAt).toLocaleTimeString()}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CaseMediaGallery({ emergencyId }: { emergencyId: string }) {
+  const [media, setMedia] = useState<MediaItem[]>([]);
+  const [selected, setSelected] = useState<MediaItem | null>(null);
+  const [newCount, setNewCount] = useState(0);
+  const prevCount = useRef(0);
+
+  const fetchMedia = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/emergencies/${emergencyId}/media`);
+      if (res.ok) {
+        const data: MediaItem[] = await res.json();
+        if (data.length > prevCount.current) {
+          setNewCount(data.length - prevCount.current);
+          setTimeout(() => setNewCount(0), 5000);
+        }
+        prevCount.current = data.length;
+        setMedia(data);
+      }
+    } catch {}
+  }, [emergencyId]);
+
+  useEffect(() => {
+    fetchMedia();
+  }, [fetchMedia]);
+
+  if (media.length === 0) return null;
+
+  return (
+    <div className="mt-3 border-t border-border pt-3">
+      <div className="flex items-center gap-2 mb-2">
+        <Camera className="h-3 w-3 text-muted-foreground" />
+        <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Live Media from Ambulance</p>
+        {newCount > 0 && (
+          <span className="text-xs bg-primary text-white font-bold px-1.5 py-0.5 animate-pulse">
+            +{newCount} NEW
+          </span>
+        )}
+        <span className="text-xs font-mono text-muted-foreground ml-auto">{media.length} file{media.length !== 1 ? "s" : ""}</span>
+      </div>
+
+      <div className="grid grid-cols-4 md:grid-cols-6 gap-1.5">
+        {media.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setSelected(m)}
+            className="relative group border border-border hover:border-primary transition-colors overflow-hidden"
+          >
+            {m.fileType === "video" ? (
+              <div className="w-full h-16 bg-secondary flex items-center justify-center">
+                <Play className="h-5 w-5 text-white" />
+              </div>
+            ) : (
+              <img
+                src={m.filePath}
+                alt={m.caption ?? m.fileName}
+                className="w-full h-16 object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+              <ZoomIn className="h-4 w-4 text-white" />
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {selected && <MediaLightbox item={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
 }
 
 function PatientLookup() {
@@ -88,6 +205,7 @@ export default function HospitalDashboard() {
   const { hospital, logout } = useAuth();
   const queryClient = useQueryClient();
   const wsRef = useRef<WebSocket | null>(null);
+  const mediaRefreshers = useRef<Map<string, () => void>>(new Map());
 
   const { data: stats } = useGetEmergencyStats({
     query: { refetchInterval: 5000, queryKey: getGetEmergencyStatsQueryKey() },
@@ -101,10 +219,17 @@ export default function HospitalDashboard() {
     const wsUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
-    ws.onmessage = () => {
-      queryClient.invalidateQueries({ queryKey: getListHospitalCasesQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getGetEmergencyStatsQueryKey() });
-      refetch();
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data as string);
+        queryClient.invalidateQueries({ queryKey: getListHospitalCasesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetEmergencyStatsQueryKey() });
+        refetch();
+        if (msg.type === "NEW_MEDIA") {
+          const refresher = mediaRefreshers.current.get(msg.data?.emergencyId);
+          if (refresher) refresher();
+        }
+      } catch {}
     };
     ws.onerror = () => {};
     return () => ws.close();
@@ -226,6 +351,9 @@ export default function HospitalDashboard() {
                       </div>
                     )}
                   </div>
+
+                  <CaseMediaGallery emergencyId={c.id} />
+
                   <p className="text-xs text-muted-foreground font-mono mt-2">
                     Case: {c.id.slice(0, 8)} // {new Date(c.createdAt).toLocaleString()}
                   </p>

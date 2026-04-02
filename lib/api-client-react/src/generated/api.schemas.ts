@@ -177,6 +177,27 @@ export interface HospitalLoginRequest {
   code: string;
 }
 
+export type EmergencyMediaFileType =
+  (typeof EmergencyMediaFileType)[keyof typeof EmergencyMediaFileType];
+
+export const EmergencyMediaFileType = {
+  image: "image",
+  video: "video",
+} as const;
+
+export interface EmergencyMedia {
+  id: string;
+  emergencyId: string;
+  ambulanceId?: string;
+  ambulanceName?: string;
+  fileType: EmergencyMediaFileType;
+  fileName: string;
+  filePath: string;
+  mimeType: string;
+  caption?: string;
+  uploadedAt: string;
+}
+
 export type ListEmergenciesParams = {
   status?: ListEmergenciesStatus;
 };
@@ -190,3 +211,10 @@ export const ListEmergenciesStatus = {
   resolved: "resolved",
   all: "all",
 } as const;
+
+export type UploadEmergencyMediaBody = {
+  file: Blob;
+  ambulanceId?: string;
+  ambulanceName?: string;
+  caption?: string;
+};
