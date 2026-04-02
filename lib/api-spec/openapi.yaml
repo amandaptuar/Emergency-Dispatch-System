@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Lifyx Emergency Response API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: Public user management
+  - name: emergencies
+    description: Emergency SOS events
+  - name: ambulances
+    description: Ambulance driver management
+  - name: hospitals
+    description: Hospital admin
+  - name: notifications
+    description: Real-time notification management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,389 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login with mobile number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new public user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user profile by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user medical profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/{userId}/qr:
+    get:
+      operationId: getUserQrCode
+      tags: [users]
+      summary: Get QR code data for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: QR code info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrCodeResponse"
+
+  /emergencies:
+    get:
+      operationId: listEmergencies
+      tags: [emergencies]
+      summary: List all active emergencies
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, assigned, resolved, all]
+      responses:
+        "200":
+          description: List of emergencies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Emergency"
+    post:
+      operationId: createEmergency
+      tags: [emergencies]
+      summary: Trigger an SOS emergency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmergencyRequest"
+      responses:
+        "201":
+          description: Emergency created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+
+  /emergencies/{emergencyId}:
+    get:
+      operationId: getEmergency
+      tags: [emergencies]
+      summary: Get a specific emergency
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Emergency details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateEmergency
+      tags: [emergencies]
+      summary: Update emergency status or heart rate
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmergencyRequest"
+      responses:
+        "200":
+          description: Updated emergency
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+
+  /emergencies/{emergencyId}/location:
+    patch:
+      operationId: updateEmergencyLocation
+      tags: [emergencies]
+      summary: Update live GPS location of patient
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationUpdate"
+      responses:
+        "200":
+          description: Location updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+
+  /emergencies/{emergencyId}/heartrate:
+    patch:
+      operationId: updateHeartRate
+      tags: [emergencies]
+      summary: Update heart rate from Bluetooth device
+      parameters:
+        - name: emergencyId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeartRateUpdate"
+      responses:
+        "200":
+          description: Heart rate updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+
+  /emergencies/stats:
+    get:
+      operationId: getEmergencyStats
+      tags: [emergencies]
+      summary: Get summary stats for hospital dashboard
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyStats"
+
+  /ambulances:
+    get:
+      operationId: listAmbulances
+      tags: [ambulances]
+      summary: List all ambulances
+      responses:
+        "200":
+          description: Ambulance list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ambulance"
+    post:
+      operationId: createAmbulance
+      tags: [ambulances]
+      summary: Register an ambulance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAmbulanceRequest"
+      responses:
+        "201":
+          description: Ambulance created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ambulance"
+
+  /ambulances/login:
+    post:
+      operationId: loginAmbulance
+      tags: [ambulances]
+      summary: Ambulance driver login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AmbulanceLoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ambulance"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ambulances/{ambulanceId}/assign:
+    post:
+      operationId: assignAmbulanceToEmergency
+      tags: [ambulances]
+      summary: Assign ambulance to an emergency
+      parameters:
+        - name: ambulanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignAmbulanceRequest"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Emergency"
+
+  /hospital/login:
+    post:
+      operationId: loginHospital
+      tags: [hospitals]
+      summary: Hospital admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HospitalLoginRequest"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hospital"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /hospital/cases:
+    get:
+      operationId: listHospitalCases
+      tags: [hospitals]
+      summary: Get all incoming cases for hospital
+      responses:
+        "200":
+          description: Cases
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Emergency"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +427,313 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    LoginRequest:
+      type: object
+      properties:
+        mobileNumber:
+          type: string
+      required:
+        - mobileNumber
+
+    RegisterRequest:
+      type: object
+      properties:
+        mobileNumber:
+          type: string
+        name:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        medicalConditions:
+          type: string
+        emergencyContact:
+          type: string
+        emergencyContactPhone:
+          type: string
+      required:
+        - mobileNumber
+        - name
+
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserProfile"
+        token:
+          type: string
+      required:
+        - user
+        - token
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        mobileNumber:
+          type: string
+        name:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        medicalConditions:
+          type: string
+        emergencyContact:
+          type: string
+        emergencyContactPhone:
+          type: string
+        medicalId:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - mobileNumber
+        - name
+        - medicalId
+        - createdAt
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        medicalConditions:
+          type: string
+        emergencyContact:
+          type: string
+        emergencyContactPhone:
+          type: string
+
+    QrCodeResponse:
+      type: object
+      properties:
+        userId:
+          type: string
+        medicalId:
+          type: string
+        qrData:
+          type: string
+        name:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        medicalConditions:
+          type: string
+      required:
+        - userId
+        - medicalId
+        - qrData
+        - name
+
+    Emergency:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        userMobile:
+          type: string
+        bloodType:
+          type: string
+        allergies:
+          type: string
+        medicalConditions:
+          type: string
+        medicalId:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        status:
+          type: string
+          enum: [active, assigned, resolved]
+        heartRate:
+          type: number
+        ambulanceId:
+          type: string
+        ambulanceName:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - userId
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateEmergencyRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        heartRate:
+          type: number
+        notes:
+          type: string
+      required:
+        - userId
+        - latitude
+        - longitude
+
+    UpdateEmergencyRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, assigned, resolved]
+        notes:
+          type: string
+        heartRate:
+          type: number
+
+    LocationUpdate:
+      type: object
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required:
+        - latitude
+        - longitude
+
+    HeartRateUpdate:
+      type: object
+      properties:
+        heartRate:
+          type: number
+      required:
+        - heartRate
+
+    EmergencyStats:
+      type: object
+      properties:
+        totalActive:
+          type: number
+        totalAssigned:
+          type: number
+        totalResolved:
+          type: number
+        totalToday:
+          type: number
+        averageHeartRate:
+          type: number
+      required:
+        - totalActive
+        - totalAssigned
+        - totalResolved
+        - totalToday
+        - averageHeartRate
+
+    Ambulance:
+      type: object
+      properties:
+        id:
+          type: string
+        driverName:
+          type: string
+        vehicleNumber:
+          type: string
+        mobileNumber:
+          type: string
+        status:
+          type: string
+          enum: [available, busy, offline]
+        currentEmergencyId:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - driverName
+        - vehicleNumber
+        - mobileNumber
+        - status
+        - createdAt
+
+    CreateAmbulanceRequest:
+      type: object
+      properties:
+        driverName:
+          type: string
+        vehicleNumber:
+          type: string
+        mobileNumber:
+          type: string
+      required:
+        - driverName
+        - vehicleNumber
+        - mobileNumber
+
+    AmbulanceLoginRequest:
+      type: object
+      properties:
+        mobileNumber:
+          type: string
+      required:
+        - mobileNumber
+
+    AssignAmbulanceRequest:
+      type: object
+      properties:
+        emergencyId:
+          type: string
+      required:
+        - emergencyId
+
+    Hospital:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - code
+        - createdAt
+
+    HospitalLoginRequest:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+        - code
